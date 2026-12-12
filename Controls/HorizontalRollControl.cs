@@ -31,7 +31,7 @@ protected override void OnPaint(SKPaintSurfaceEventArgs e)
     if (w <= 0 || h <= 0) return;
 
     float playheadX = w * 0.5f;
-    float pps = playheadX / VisibleSecondsRight;
+    float pps = playheadX / VisibleSecondsRight * Math.Clamp(ScrollSpeed, 0.1f, 5f);
     float laneH = (h - TopPad - BottomPad) / NoteRange;
 
     var now = CurrentTimeProvider?.Invoke() ?? TimeSpan.Zero;
@@ -81,8 +81,11 @@ if (ShowGrid)
     }
 
     // 3. 判定线
-    _playheadPaint.Color = ToSK(PlayheadColor);
-    canvas.DrawRect((int)playheadX - 1, 0, 2, h, _playheadPaint);
+    if (ShowPlayhead)
+    {
+        _playheadPaint.Color = ToSK(PlayheadColor);
+        canvas.DrawRect((int)playheadX - 1, 0, 2, h, _playheadPaint);
+    }
 }
 
     private SKColor ComputeNoteColor(float nowSec, float startSec)

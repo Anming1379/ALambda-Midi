@@ -9,9 +9,10 @@ public class ColorsConfig
 {
     public string Background     { get; set; } = "#FF0A0E14";
     public string Playhead       { get; set; } = "#FFFFFFFF";
-    public string GridWeak       { get; set; } = "#28FFFFFF";
-    public string GridStrong     { get; set; } = "#5AFFFFFF";
-    public string NoteInactive   { get; set; } = "#3CFFFFFF";
+    public bool   ShowPlayhead   { get; set; } = true;
+    public string GridWeak       { get; set; } = "#0DFFFFFF";
+    public string GridStrong     { get; set; } = "#26FFFFFF";
+    public string NoteInactive   { get; set; } = "#1AFFFFFF";
     public string NoteActive     { get; set; } = "#FFFFFFFF";
 }
 
@@ -37,8 +38,11 @@ public string  LoopMode      { get; set; } = "None";   // None / List / Shuffle
 
     public string? LastPort          { get; set; }
     public string? LastFile          { get; set; }
-    public bool    HorizontalMode    { get; set; } = false;
+    public string  VisualMode        { get; set; } = "";   // Vertical / Horizontal / Wipe
+    public bool    HorizontalMode    { get; set; } = false; // 旧版配置字段，保留兼容
     public bool    ShowGrid          { get; set; } = true;
+    public float   ScrollSpeed       { get; set; } = 1.0f;
+    public int     PageBeatsPerPage  { get; set; } = 4;
     public ColorsConfig Colors       { get; set; } = new();
 
     /// <summary>

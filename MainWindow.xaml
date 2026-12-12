@@ -61,7 +61,7 @@ MinWidth="980" MinHeight="560"
                     <Button x:Name="BtnEditor" Style="{StaticResource IconButton}"
                             Content="&#xe3c9;" ToolTip="MIDI 编辑器  (Ctrl+E)" Margin="0,0,4,0"/>
                     <Button x:Name="BtnMode" Style="{StaticResource IconButton}"
-                            Content="&#xe8d5;" ToolTip="横竖切换  (Ctrl+H)" Margin="0,0,4,0"/>
+                            Content="&#xe8d5;" ToolTip="切换可视化  (Ctrl+H)" Margin="0,0,4,0"/>
                     <Button x:Name="BtnLoop" Style="{StaticResource IconButton}"
                             Content="&#xe040;" ToolTip="循环模式：文件夹内  (Ctrl+L)"/>
 
@@ -165,6 +165,8 @@ MinWidth="980" MinHeight="560"
             <Grid Grid.Column="1">
                 <controls:VerticalRollControl x:Name="VerticalRoll"/>
                 <controls:HorizontalRollControl x:Name="HorizontalRoll" Visibility="Collapsed"/>
+                <controls:WipeRollControl x:Name="WipeRoll" Visibility="Collapsed"/>
+                <controls:PageRollControl x:Name="PageRoll" Visibility="Collapsed"/>
             </Grid>
         </Grid>
 

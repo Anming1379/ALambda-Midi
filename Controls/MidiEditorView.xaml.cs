@@ -71,6 +71,12 @@ public partial class MidiEditorView : UserControl
             if (!e.Handled && HandleKey(e)) e.Handled = true;
         };
 
+        // Alt 单独按下时不要让系统进入菜单模式，否则编辑器会失去键盘焦点
+        PreviewKeyUp += (_, e) =>
+        {
+            if (IsAltKey(e)) e.Handled = true;
+        };
+
         foreach (var name in PianoRollControl.NoteNames)
             CmbScaleRoot.Items.Add(name);
         CmbScaleRoot.SelectedIndex = 0;
@@ -578,10 +584,21 @@ public partial class MidiEditorView : UserControl
 
     // ---------------- 快捷键 ----------------
 
+    private static bool IsAltKey(KeyEventArgs e)
+    {
+        if (e.Key == Key.System && e.SystemKey == Key.F4) return false;
+        return e.Key is Key.LeftAlt or Key.RightAlt
+            || (e.Key == Key.System && (e.SystemKey is Key.LeftAlt or Key.RightAlt or Key.None));
+    }
+
     /// <summary>编辑器获得焦点时，由主窗口转发按键。</summary>
     public bool HandleKey(KeyEventArgs e)
     {
         if (!IsActive || _doc == null) return false;
+
+        // Alt 单独按下时不要进入系统菜单模式，否则焦点会跑到窗口菜单，
+        // 需要再点一次界面键盘操作才恢复。Alt+F4 不在这里拦截。
+        if (IsAltKey(e)) return true;
 
         bool ctrl  = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
         bool shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;

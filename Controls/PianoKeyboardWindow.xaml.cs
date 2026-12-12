@@ -101,12 +101,12 @@ public partial class PianoKeyboardWindow : Window
             return;
         }
 
-        TitleBar.MouseLeftButtonDown += (_, e) =>
+        SourceInitialized += (_, _) =>
         {
-            if (e.ButtonState == MouseButtonState.Pressed) DragMove();
+            var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+            MidiPlayer.DwmHelper.ApplyDarkTitleBar(hwnd, 0x1B1818, 0xFAFAFA);
         };
 
-        BtnClose.Click   += (_, _) => Close();
         BtnOctDown.Click += (_, _) => ChangeOctave(-1);
         BtnOctUp.Click   += (_, _) => ChangeOctave(+1);
         BtnPedal.Click   += (_, _) => TogglePedalLatch();
@@ -147,10 +147,11 @@ public partial class PianoKeyboardWindow : Window
         CompositionTarget.Rendering += OnRendering;
 
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180))
-        {
-            EasingFunction = ease
-        });
+        Shell.BeginAnimation(OpacityProperty,
+            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180))
+            {
+                EasingFunction = ease
+            });
 
         _hoverNote = IsMouseOver ? HitTestNote(Mouse.GetPosition(PianoCanvas)) : null;
         PianoCanvas.InvalidateVisual();

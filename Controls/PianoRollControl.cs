@@ -1044,6 +1044,11 @@ public class PianoRollControl : ContentControl
         else
             ScrollVertical(dir);
 
+        // Alt / Ctrl + 滚轮缩放后把键盘焦点收回钢琴窗，
+        // 避免系统 Alt 菜单模式让快捷键失效。
+        if ((mods & (ModifierKeys.Control | ModifierKeys.Alt)) != 0)
+            Keyboard.Focus(this);
+
         Refresh();
         e.Handled = true;
     }

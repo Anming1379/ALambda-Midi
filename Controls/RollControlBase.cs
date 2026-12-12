@@ -23,9 +23,11 @@ public abstract class RollControlBase : ContentControl
     public Color NoteInactiveColor   { get; set; } = Color.FromArgb(60, 0xFF, 0xFF, 0xFF);
     public Color NoteActiveColor     { get; set; } = Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF);
     public Color PlayheadColor       { get; set; } = Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF);
+    public bool  ShowPlayhead        { get; set; } = true;
     public Color GridWeakColor       { get; set; } = Color.FromArgb(40, 0xFF, 0xFF, 0xFF);
     public Color GridStrongColor     { get; set; } = Color.FromArgb(90, 0xFF, 0xFF, 0xFF);
     public bool  ShowGrid            { get; set; } = true;
+    public float ScrollSpeed         { get; set; } = 1.0f;
 
     protected RollControlBase()
     {

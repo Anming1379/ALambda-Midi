@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
@@ -12,7 +12,6 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using MidiPlayer.Controls;
 using MidiPlayer.Services;
-using MediaColor = System.Windows.Media.Color;
 using MessageBox = System.Windows.MessageBox;
 
 namespace MidiPlayer;
@@ -38,6 +37,8 @@ internal static class DwmHelper
 
 public partial class MainWindow : Window
 {
+    private enum VisualMode { Vertical, Horizontal, Wipe, Page }
+
     private const double SidebarWidth = 220;
 
     private readonly MidiPlayerService _player = new();
@@ -46,7 +47,8 @@ public partial class MainWindow : Window
     private readonly Random _rng = new();
 
     private AppConfig _config = new();
-    private bool _horizontal;
+    private ThemeSettings _theme = ThemeSettings.CreateDefault();
+    private VisualMode _visualMode = VisualMode.Vertical;
     private string _loopMode = "None";   // None / List / Shuffle
     private bool _suppressLibraryEvent;
     private LibraryItem? _libraryRoot;
@@ -77,6 +79,8 @@ public partial class MainWindow : Window
 
         VerticalRoll.CurrentTimeProvider   = () => _player.GetCurrentTime();
         HorizontalRoll.CurrentTimeProvider = () => _player.GetCurrentTime();
+        WipeRoll.CurrentTimeProvider       = () => _player.GetCurrentTime();
+        PageRoll.CurrentTimeProvider       = () => _player.GetCurrentTime();
 
         _player.PlaybackFinished += OnPlaybackFinished;
 
@@ -86,7 +90,7 @@ public partial class MainWindow : Window
         BtnStop.Click     += (_, _) => StopAndReset();
         BtnPrev.Click     += (_, _) => PlayPrev();
         BtnNext.Click     += (_, _) => PlayNext();
-        BtnMode.Click     += (_, _) => { ToggleMode(); ShowToast(_horizontal ? "横版卷轴" : "竖版瀑布"); };
+        BtnMode.Click     += (_, _) => CycleMode();
         BtnLoop.Click     += (_, _) => ToggleLoopMode();
         BtnPiano.Click    += (_, _) => OpenPianoKeyboard();
         BtnEditor.Click   += (_, _) => OpenEditor();
@@ -172,45 +176,51 @@ public partial class MainWindow : Window
 
     private void ApplyConfig(AppConfig cfg)
     {
-        var c = cfg.Colors;
-        var bg = AppConfig.ParseColor(c.Background,   MediaColor.FromRgb(0x0A, 0x0E, 0x14));
-        var ph = AppConfig.ParseColor(c.Playhead,     MediaColor.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
-        var gw = AppConfig.ParseColor(c.GridWeak,     MediaColor.FromArgb(0x28, 0xFF, 0xFF, 0xFF));
-        var gs = AppConfig.ParseColor(c.GridStrong,   MediaColor.FromArgb(0x5A, 0xFF, 0xFF, 0xFF));
-        var ni = AppConfig.ParseColor(c.NoteInactive, MediaColor.FromArgb(0x3C, 0xFF, 0xFF, 0xFF));
-        var na = AppConfig.ParseColor(c.NoteActive,   MediaColor.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
+        _theme = ThemeSettings.FromConfig(cfg);
+        ApplyTheme(_theme);
 
-        foreach (var roll in new RollControlBase[] { VerticalRoll, HorizontalRoll })
-        {
-            roll.BackgroundColor   = bg;
-            roll.PlayheadColor     = ph;
-            roll.GridWeakColor     = gw;
-            roll.GridStrongColor   = gs;
-            roll.NoteInactiveColor = ni;
-            roll.NoteActiveColor   = na;
-            roll.ShowGrid          = cfg.ShowGrid;
-        }
-
-        _horizontal = cfg.HorizontalMode;
+        _visualMode = ParseVisualMode(cfg);
         ApplyModeVisual(animate: false);
         SetSidebar(cfg.SidebarOpen, animate: false);
     }
 
+    private void ApplyTheme(ThemeSettings theme)
+    {
+        foreach (var roll in new RollControlBase[] { VerticalRoll, HorizontalRoll, WipeRoll, PageRoll })
+        {
+            roll.BackgroundColor   = theme.Background;
+            roll.PlayheadColor     = theme.Playhead;
+            roll.ShowPlayhead      = theme.ShowPlayhead;
+            roll.GridWeakColor     = theme.GridWeakColor;
+            roll.GridStrongColor   = theme.GridStrongColor;
+            roll.NoteInactiveColor = theme.NoteInactiveColor;
+            roll.NoteActiveColor   = theme.NoteActiveColor;
+            roll.ShowGrid          = theme.ShowGrid;
+            roll.ScrollSpeed       = theme.ScrollSpeed;
+        }
+
+        PageRoll.BeatsPerPage = theme.PageBeatsPerPage;
+    }
+
+    private static VisualMode ParseVisualMode(AppConfig cfg)
+    {
+        if (Enum.TryParse<VisualMode>(cfg.VisualMode, ignoreCase: true, out var mode)
+            && Enum.IsDefined(mode))
+            return mode;
+
+        // 旧版配置只有 HorizontalMode
+        return cfg.HorizontalMode ? VisualMode.Horizontal : VisualMode.Vertical;
+    }
+
     private void SaveConfig()
     {
-        _config.HorizontalMode = _horizontal;
+        _config.VisualMode     = _visualMode.ToString();
+        _config.HorizontalMode = _visualMode == VisualMode.Horizontal;
         _config.LastPort       = CmbPort.SelectedItem as string;
-        _config.ShowGrid       = VerticalRoll.ShowGrid;
         _config.LoopMode       = _loopMode;
         _config.SidebarOpen    = _sidebarOpen;
 
-        var c = _config.Colors;
-        c.Background   = AppConfig.FormatColor(VerticalRoll.BackgroundColor);
-        c.Playhead     = AppConfig.FormatColor(VerticalRoll.PlayheadColor);
-        c.GridWeak     = AppConfig.FormatColor(VerticalRoll.GridWeakColor);
-        c.GridStrong   = AppConfig.FormatColor(VerticalRoll.GridStrongColor);
-        c.NoteInactive = AppConfig.FormatColor(VerticalRoll.NoteInactiveColor);
-        c.NoteActive   = AppConfig.FormatColor(VerticalRoll.NoteActiveColor);
+        _theme.WriteTo(_config);
 
         _config.Save();
     }
@@ -257,7 +267,7 @@ public partial class MainWindow : Window
     //   ↑ / ↓         升调 / 降调（可长按连续调整）
     //   Ctrl+← / →    上一首 / 下一首（同一文件夹）
     //   Ctrl+O        打开文件
-    //   Ctrl+H        横版 / 竖版切换
+    //   Ctrl+H        切换可视化（竖版 / 横版 / 擦拭 / 翻页）
     //   Ctrl+L        循环模式切换
     //   Ctrl+B        显示 / 隐藏 MIDI 库
     //   Ctrl+E        MIDI 编辑器
@@ -319,7 +329,7 @@ public partial class MainWindow : Window
                 case Key.O:            OnOpenClick(this, new RoutedEventArgs()); break;
                 case Key.Left:         PlayPrev();       break;
                 case Key.Right:        PlayNext();       break;
-                case Key.H:            ToggleMode();     break;
+                case Key.H:            CycleMode();      break;
                 case Key.L:            ToggleLoopMode(); break;
                 case Key.B:            SetSidebar(!_sidebarOpen); break;
                 case Key.E:            OpenEditor();      break;
@@ -575,8 +585,13 @@ public partial class MainWindow : Window
 
             VerticalRoll.Notes       = _player.Notes;
             HorizontalRoll.Notes     = _player.Notes;
+            WipeRoll.Notes           = _player.Notes;
+            PageRoll.Notes           = _player.Notes;
             VerticalRoll.BeatLines   = _player.BeatLines;
             HorizontalRoll.BeatLines = _player.BeatLines;
+            WipeRoll.BeatLines       = _player.BeatLines;
+            PageRoll.BeatLines       = _player.BeatLines;
+            PageRoll.ResetPageState();
 
             _config.LastFile = path;
             LblFile.Text = _player.CurrentFileName;
@@ -762,28 +777,52 @@ public partial class MainWindow : Window
 
     // ---------------- 模式 / 循环 / 侧边栏 ----------------
 
-    private void ToggleMode()
+    private FrameworkElement ModeControl(VisualMode mode) => mode switch
     {
-        _horizontal = !_horizontal;
+        VisualMode.Horizontal => HorizontalRoll,
+        VisualMode.Wipe       => WipeRoll,
+        VisualMode.Page       => PageRoll,
+        _                     => VerticalRoll
+    };
+
+    private static string ModeName(VisualMode mode) => mode switch
+    {
+        VisualMode.Horizontal => "横版卷轴",
+        VisualMode.Wipe       => "擦拭卷轴",
+        VisualMode.Page       => "翻页式",
+        _                     => "竖版瀑布"
+    };
+
+    private void CycleMode()
+    {
+        _visualMode = _visualMode switch
+        {
+            VisualMode.Vertical   => VisualMode.Horizontal,
+            VisualMode.Horizontal => VisualMode.Wipe,
+            VisualMode.Wipe       => VisualMode.Page,
+            _                     => VisualMode.Vertical
+        };
         ApplyModeVisual(animate: true);
+        ShowToast(ModeName(_visualMode));
     }
 
     private void ApplyModeVisual(bool animate)
     {
-        var show = _horizontal ? (FrameworkElement)HorizontalRoll : VerticalRoll;
-        var hide = _horizontal ? (FrameworkElement)VerticalRoll : HorizontalRoll;
+        var all = new FrameworkElement[] { VerticalRoll, HorizontalRoll, WipeRoll, PageRoll };
+        var show = ModeControl(_visualMode);
 
-        show.BeginAnimation(OpacityProperty, null);
-        hide.BeginAnimation(OpacityProperty, null);
-        show.Opacity = 1;
-        hide.Opacity = 1;
-        show.Visibility = Visibility.Visible;
-
-        if (!animate)
+        foreach (var roll in all)
         {
-            hide.Visibility = Visibility.Collapsed;
+            roll.BeginAnimation(OpacityProperty, null);
+            roll.Opacity = 1;
+
+            if (roll == show)
+                roll.Visibility = Visibility.Visible;
+            else if (!animate)
+                roll.Visibility = Visibility.Collapsed;
         }
-        else
+
+        if (animate)
         {
             show.Opacity = 0;
             var fadeIn = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(240))
@@ -792,20 +831,33 @@ public partial class MainWindow : Window
             };
             show.BeginAnimation(OpacityProperty, fadeIn);
 
-            var fadeOut = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(150))
+            foreach (var roll in all)
             {
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
-            };
-            fadeOut.Completed += (_, _) =>
-            {
-                hide.Visibility = Visibility.Collapsed;
-                hide.BeginAnimation(OpacityProperty, null);
-                hide.Opacity = 1;
-            };
-            hide.BeginAnimation(OpacityProperty, fadeOut);
+                if (roll == show || roll.Visibility != Visibility.Visible) continue;
+
+                var fadeOut = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(150))
+                {
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+                };
+                fadeOut.Completed += (_, _) =>
+                {
+                    if (roll == ModeControl(_visualMode)) return;
+                    roll.Visibility = Visibility.Collapsed;
+                    roll.BeginAnimation(OpacityProperty, null);
+                    roll.Opacity = 1;
+                };
+                roll.BeginAnimation(OpacityProperty, fadeOut);
+            }
         }
 
-        BtnMode.Content = _horizontal ? "\ue8d4" : "\ue8d5";
+        BtnMode.Content = _visualMode switch
+        {
+            VisualMode.Horizontal => "\ue8d4",   // swap_horiz
+            VisualMode.Wipe       => "\ueb59",   // swipe_left
+            VisualMode.Page       => "\ue666",   // auto_stories
+            _                     => "\ue8d5"    // swap_vert
+        };
+        BtnMode.ToolTip = $"切换可视化：{ModeName(_visualMode)}  (Ctrl+H)";
     }
 
     private void SetSidebar(bool open, bool animate = true)
@@ -962,35 +1014,22 @@ public partial class MainWindow : Window
 
     private void OpenSettings()
     {
-        var dlg = new SettingsWindow(
-            bg:           VerticalRoll.BackgroundColor,
-            playhead:     VerticalRoll.PlayheadColor,
-            gridWeak:     VerticalRoll.GridWeakColor,
-            gridStrong:   VerticalRoll.GridStrongColor,
-            noteInactive: VerticalRoll.NoteInactiveColor,
-            noteActive:   VerticalRoll.NoteActiveColor,
-            showGrid:     VerticalRoll.ShowGrid,
-            libraryFolder: _config.LibraryFolder)
-        { Owner = this };
+        var dlg = new SettingsWindow(_theme.Clone(), _config.LibraryFolder) { Owner = this };
 
-        if (dlg.ShowDialog() != true) return;
+        // 设置窗口里的修改实时同步到主界面；关闭窗口即保存
+        dlg.PreviewChanged += theme => ApplyTheme(theme);
+        dlg.ShowDialog();
 
-        foreach (var roll in new RollControlBase[] { VerticalRoll, HorizontalRoll })
-        {
-            roll.BackgroundColor   = dlg.Bg;
-            roll.PlayheadColor     = dlg.Playhead;
-            roll.GridWeakColor     = dlg.GridWeak;
-            roll.GridStrongColor   = dlg.GridStrong;
-            roll.NoteInactiveColor = dlg.NoteInactive;
-            roll.NoteActiveColor   = dlg.NoteActive;
-            roll.ShowGrid          = dlg.ShowGrid;
-        }
+        _theme = dlg.Theme.Clone();
+        ApplyTheme(_theme);
 
         if (dlg.LibraryFolder != _config.LibraryFolder)
         {
             _config.LibraryFolder = dlg.LibraryFolder;
             RefreshLibrary();
         }
+
+        SaveConfig();
     }
 
     // ---------------- 动画小工具 ----------------

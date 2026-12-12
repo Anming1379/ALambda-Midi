@@ -41,7 +41,7 @@ protected override void OnPaint(SKPaintSurfaceEventArgs e)
 
     float keyW = (float)w / KeyCount;
     float playheadY = h - KeyboardHeight - 4;
-    float pps = (playheadY - TopPad) / VisibleSeconds;
+    float pps = (playheadY - TopPad) / VisibleSeconds * Math.Clamp(ScrollSpeed, 0.1f, 5f);
 
     var now = CurrentTimeProvider?.Invoke() ?? TimeSpan.Zero;
     float nowSec = (float)now.TotalSeconds;
@@ -99,8 +99,11 @@ if (ShowGrid)
     }
 
     // 3. 判定线
-    _playheadPaint.Color = ToSK(PlayheadColor);
-    canvas.DrawRect(0, (int)playheadY, w, 1, _playheadPaint);
+    if (ShowPlayhead)
+    {
+        _playheadPaint.Color = ToSK(PlayheadColor);
+        canvas.DrawRect(0, (int)playheadY, w, 1, _playheadPaint);
+    }
 
     // 4. 键盘
     float kbTop = h - KeyboardHeight;

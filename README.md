@@ -2,7 +2,7 @@
 
 你是否也受够了那些 800 年前的 midi 播放器老旧的界面, 又丑又复杂的 UI ? 你是否也经常苦恼为何 midi 播放器不能使用你更优秀的软音源如 Keyscape, Pianoteq ? 你是否还在找能够同时拥有 播放 midi, 发送 midi, 电脑键盘转 midi 信号, midi可视化的软件? 今天这个软件就是为解决这个问题而诞生的!
 
-**ALambda Midi v2.4**, 一个 MIDI 播放器 + 实时可视化工具，支持发送 MIDI 信号到外部音源（如 Pianoteq、DAW、Microsoft GS Wavetable Synth）
+**ALambda Midi v3.0**, 一个 MIDI 播放器 + 实时可视化工具，支持发送 MIDI 信号到外部音源（如 Pianoteq、DAW、Microsoft GS Wavetable Synth）
 
 <p align="center">
   <img src="Assets/icon2.png" width="128" alt="ALambda Midi 图标">
@@ -28,20 +28,32 @@
   <img src="Assets/github/演示1.png" width="800" alt="横版卷轴">
 </p>
 
-### 设置界面
+### 擦拭卷轴
 
-颜色、音乐库、文件关联全部在这里配置。
+音符同样从右向左滚动；碰到判定线时，音符从左向右擦拭显现，时值结束后再从左向右擦拭消失，之后保留为未激活淡影继续向左滚动。擦拭前沿带一点主题紫。
+
+### 翻页式
+
+每页展示的拍数可以在设置里调（1–8 拍，默认 4 拍），播放头从左向右扫过。音符被播放头碰到时从左向右擦拭显现，播放结束后不消失；一页播完后播放头从左边重新开始，旧页音符统一擦拭消失并展示下一组。
 
 <p align="center">
-  <img src="Assets/github/演示3.png" width="800" alt="设置界面">
+  <img src="Assets/github/演示8.png" width="800" alt="翻页式">
+</p>
+
+### 设置界面
+
+左侧文字导航 + 细线分隔的直角布局；颜色、滚动速度、翻页拍数、音乐库、文件关联都在这里配置。
+
+<p align="center">
+  <img src="Assets/github/演示6.png" width="800" alt="设置界面">
 </p>
 
 ### 钢琴键盘
 
-电脑键盘映射成 MIDI 键盘。支持鼠标点击、滑奏、Shift / 空格踏板、踏板锁定、八度切换，以及琴键悬停和按下 / 松开动画。
+电脑键盘映射成 MIDI 键盘。支持鼠标点击、滑奏、Shift / 空格踏板、踏板锁定、八度切换，以及琴键悬停和按下 / 松开动画。窗口使用系统原生深色标题栏，八度与踏板收进底部极简状态栏。
 
 <p align="center">
-  <img src="Assets/github/演示4.png" width="800" alt="钢琴键盘">
+  <img src="Assets/github/演示7.png" width="800" alt="钢琴键盘">
 </p>
 
 ---
@@ -63,9 +75,11 @@
 
 - **竖版瀑布**：音符下落，底部钢琴键盘参考
 - **横版卷轴**：音符从右向左，中间判定线
-- 音符碰到判定线时高亮，保持 0.5 秒后淡出
+- **擦拭卷轴**：音符从右向左滚动，碰到判定线时从左向右擦拭显现，时值结束后从左向右擦拭消失；消失后保留未激活淡影
+- **翻页式**：每页展示 1–8 拍（默认 4 拍），播放头从左向右；音符碰到时从左向右擦拭显现，播完不消失；一页结束后翻页并统一擦拭消失
+- 音符碰到判定线时高亮，保持 0.5 秒后淡出（竖版 / 横版）
 - 节拍网格线（随 MIDI 拍号自动变化）
-- 流速可调（通过修改源码常量）
+- 滚动速度 0.5× ~ 2.0× 可在设置里调节（竖版 / 横版 / 擦拭）
 
 ### 音乐库
 
@@ -81,6 +95,7 @@
 ### 钢琴键盘
 
 - 电脑键盘映射（FL Studio 风格）
+- 窗口使用系统原生深色标题栏，八度、范围与踏板收进底部极简状态栏
 - 低八度：`Z S X D C V G B H N J M , L . ; /`
 - 高八度：`Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P [ = ] \`
 - 鼠标点击、按住拖动滑奏；悬停琴键会高亮
@@ -95,9 +110,14 @@
 
 ### 颜色自定义
 
-- 背景、判定线、网格线（弱拍 / 强拍）、音符（激活 / 未激活）全部可配
+- 背景、判定线、网格线、音符颜色全部可配；判定线可以单独关闭显示
+- 网格线的强拍 / 弱拍共用一种颜色，只分别调整不透明度
+- 音符的激活 / 未激活共用一种颜色，只分别调整不透明度
+- 内置 8 套主题色卡（经典黑白、OpenCode、One Dark、Dracula、Nord、Gruvbox、Solarized、Tokyo Night），点击即可换色；色卡只改颜色，不动不透明度
+- 默认不透明度：弱拍 5%、强拍 15%、未激活 10%、激活 100%
+- 所有改动会立即同步到主界面；关闭设置窗口自动保存
 - 内置 HSV 颜色选择器（色相环 + SV 正方形 + 滑条 + Hex 输入 + 预设色块）
-- 所有颜色保存在 `%AppData%\ALambda Midi\config.json`，可手工编辑
+- 所有颜色和开关保存在 `%AppData%\ALambda Midi\config.json`，可手工编辑
 
 ### 文件关联
 
@@ -152,7 +172,7 @@
 | `↑` / `↓` | 升调 / 降调 ±1（可长按） |
 | `Ctrl` + `←` / `→` | 上一首 / 下一首（同一文件夹） |
 | `Ctrl` + `O` | 打开文件 |
-| `Ctrl` + `H` | 横版 / 竖版切换 |
+| `Ctrl` + `H` | 切换可视化（竖版 / 横版 / 擦拭 / 翻页） |
 | `Ctrl` + `L` | 循环模式切换（当前文件夹内） |
 | `Ctrl` + `B` | 显示 / 隐藏 MIDI 库 |
 | `Ctrl` + `E` | 打开 MIDI 编辑器 |
@@ -188,7 +208,17 @@
 
 ---
 
-## v2.4 更新
+## v3.0 更新
+
+- **擦拭卷轴**：新增第三套可视化，音符碰到判定线时从左向右擦拭显现，时值结束后从左向右擦拭消失，并保留未激活淡影
+- **翻页式**：新增第四套可视化，每页展示 1–8 拍（默认 4 拍），播放头从左向右扫过，音符从左向右擦拭显现，播完保留，一页结束后翻页并统一擦拭消失
+- **设置界面**：系统原生深色标题栏 + 极简直角布局；8 套编辑器主题色卡（OpenCode / One Dark / Dracula / Nord / Gruvbox / Solarized / Tokyo Night）只换颜色；关闭窗口自动保存；默认不透明度调整为 5% / 15% / 10% / 100%
+- **滚动速度 / 翻页拍数**：设置里新增 0.5× ~ 2.0× 滚动速度（竖版 / 横版 / 擦拭）和 1–8 拍翻页拍数，实时同步并保存
+- **钢琴键盘**：系统原生深色标题栏 + 极简底部状态栏，键位与快捷键保持不变
+- **动画**：设置窗口开窗淡入、切页滑入和导航指示条淡入，全部使用缓出曲线
+- **编辑器焦点修复**：`Alt` + 滚轮缩放后键盘快捷键保持有效，不再需要额外点击一次界面
+
+### v2.4 更新
 
 - **保存目标修复**：打开已有 MIDI 时，保存窗口默认指回源文件；确认覆盖后源文件本身会写入新 BPM / 拍号
 - **不会再改副本**：之前默认保存到 `音乐/ALambda Midi` 的副本，导致再次打开源文件仍是旧 BPM；现在已有 MIDI 默认覆盖源文件
@@ -228,7 +258,7 @@
 - **循环范围**：上一首 / 下一首 / 列表循环 / 随机 只作用于「当前 MIDI 所在文件夹」
 - **文件关联**：右键「用 ALambda Midi 打开」后立即开始播放
 - **踏板修复**：每次开始播放前向 16 个通道发送 CC123 / CC64=0 / CC66=0 / CC67=0 / CC120，清掉残留踏板与长音
-- **动画**：启动淡入、侧边栏滑出、横竖模式交叉淡入、播放按钮脉冲、Toast 提示、按钮 hover / press 过渡、编辑器淡入
+- **动画**：启动淡入、侧边栏滑出、可视化模式交叉淡入、设置窗口开窗淡入 / 切页滑入、播放按钮脉冲、Toast 提示、按钮 hover / press 过渡、编辑器淡入
 - **主题**：保持原来的黑色系与简约直角风格，只用一点紫色做点缀（播放态、选中态、进度条、工具栏细线）
 - **新增**：内置 MIDI 编辑器（钢琴窗 / 鼓编辑器、音符编辑、撤销重做、快捷保存）
 
@@ -238,13 +268,13 @@
 
 ### 方式一：安装版（推荐）
 
-1. 从 Releases 下载 [`ALambdaMidi_Setup_v2.4.exe`](https://github.com/Anming1379/ALambda-Midi/releases/download/v2.4/ALambdaMidi_Setup_v2.4.exe)
+1. 从 Releases 下载 [`ALambdaMidi_Setup_v3.0.exe`](https://github.com/Anming1379/ALambda-Midi/releases/download/v3.0/ALambdaMidi_Setup_v3.0.exe)
 2. 双击运行，按提示完成安装
 3. 安装包不自带 .NET；安装时会自动检测 .NET 10 桌面运行时，未安装则调用内置脚本下载安装
 
 ### 方式二：便携版（自包含）
 
-1. 从 Releases 下载 [`ALambdaMidi-Portable-v2.4-win-x64.zip`](https://github.com/Anming1379/ALambda-Midi/releases/download/v2.4/ALambdaMidi-Portable-v2.4-win-x64.zip)
+1. 从 Releases 下载 [`ALambdaMidi-Portable-v3.0-win-x64.zip`](https://github.com/Anming1379/ALambda-Midi/releases/download/v3.0/ALambdaMidi-Portable-v3.0-win-x64.zip)
 2. 解压到任意文件夹，双击 `ALambdaMidi.exe` 运行，无需安装
 3. 已自带 .NET 10 运行时，不需要系统额外安装
 
@@ -347,14 +377,14 @@ dotnet publish MidiPlayer.csproj -c Release -r win-x64 --self-contained false \
 dotnet publish MidiPlayer.csproj -c Release -r win-x64 --self-contained true \
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
   -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false \
-  --no-restore -o dist/portable/ALambdaMidi-Portable-v2.4-win-x64
+  --no-restore -o dist/portable/ALambdaMidi-Portable-v3.0-win-x64
 ```
 
 打包为 zip：
 
 ```powershell
-Compress-Archive -Path dist/portable/ALambdaMidi-Portable-v2.4-win-x64/* `
-  -DestinationPath dist/ALambdaMidi-Portable-v2.4-win-x64.zip -Force
+Compress-Archive -Path dist/portable/ALambdaMidi-Portable-v3.0-win-x64/* `
+  -DestinationPath dist/ALambdaMidi-Portable-v3.0-win-x64.zip -Force
 ```
 
 ### 4. 编译 Inno Setup 安装包
@@ -363,13 +393,13 @@ Compress-Archive -Path dist/portable/ALambdaMidi-Portable-v2.4-win-x64/* `
 & 'D:\Program Files (x86)\Inno Setup 6\ISCC.exe' installer.iss
 ```
 
-安装包会输出到 `dist/ALambdaMidi_Setup_v2.4.exe`。安装脚本会使用 `dist/publish-framework` 里的文件，并在缺少 .NET 10 桌面运行时时调用 `Assets/install-dotnet` 里的脚本自动安装。
+安装包会输出到 `dist/ALambdaMidi_Setup_v3.0.exe`。安装脚本会使用 `dist/publish-framework` 里的文件，并在缺少 .NET 10 桌面运行时时调用 `Assets/install-dotnet` 里的脚本自动安装。
 
 ---
 
 ## 关于
 
-- **版本**：v2.4
+- **版本**：v3.0
 - **作者**：Anming_cat
 - **主页**：https://anmingcat.pages.dev/
 - **仓库**：https://github.com/Anming1379/ALambda-Midi
